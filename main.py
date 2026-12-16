@@ -37,7 +37,7 @@ TREND_GATE = 0.013     # mean 18h momentum needed to deploy fully
 BLEND_FAST = 0.35      # ranking score = 0.65*18h momentum + 0.35*6h momentum
 TOP_K = 5              # 5th name takes the residual cash after top-4 fill
 FULL_WEIGHT = 0.245    # per symbol when deployed (cap is 0.25)
-PROBE_WEIGHT = 0.007   # per symbol when risk-off
+PROBE_WEIGHT = 0.005   # per symbol when risk-off (at the min-trade floor)
 PROBE_K = 2
 BRAKE_LOOKBACK = 6
 BRAKE_DROP = -0.020    # mean 6h momentum that triggers the brake
