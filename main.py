@@ -33,7 +33,7 @@ import makefun_bars
 
 LOOKBACK = 18          # hours of momentum for ranking and the trend gate
 REBALANCE_EVERY = 8    # bars between full rebalances (entry checked hourly)
-TREND_GATE = 0.015     # mean 18h momentum needed to deploy fully
+TREND_GATE = 0.013     # mean 18h momentum needed to deploy fully
 BLEND_FAST = 0.35      # ranking score = 0.65*18h momentum + 0.35*6h momentum
 TOP_K = 4
 FULL_WEIGHT = 0.245    # per symbol when deployed (cap is 0.25)
