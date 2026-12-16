@@ -33,7 +33,8 @@ import makefun_bars
 
 LOOKBACK = 18          # hours of momentum for ranking and the trend gate
 REBALANCE_EVERY = 8    # bars between full rebalances (entry checked hourly)
-TREND_GATE = 0.012     # mean 18h momentum needed to deploy fully
+TREND_GATE = 0.015     # mean 18h momentum needed to deploy fully
+BLEND_FAST = 0.35      # ranking score = 0.65*18h momentum + 0.35*6h momentum
 TOP_K = 4
 FULL_WEIGHT = 0.245    # per symbol when deployed (cap is 0.25)
 PROBE_WEIGHT = 0.007   # per symbol when risk-off
@@ -59,16 +60,20 @@ def target_weights(state):
     """Desired weight per symbol for this decision, plus deployed flag."""
     symbols = [s["symbol"] for s in state.hello["symbols"]]
     scores = {}
+    raw = {}
     for symbol in symbols:
         mom = momentum(symbol, LOOKBACK)
         if mom is not None and state.close(symbol) is not None:
-            scores[symbol] = mom
+            raw[symbol] = mom
+            fast = momentum(symbol, BRAKE_LOOKBACK)
+            scores[symbol] = (mom if fast is None else
+                              (1.0 - BLEND_FAST) * mom + BLEND_FAST * fast)
     if len(scores) < PROBE_K:
         return {}, False
     ranked = sorted(scores, key=lambda s: (-scores[s], s))
-    market = sum(scores.values()) / len(scores)
+    market = sum(raw.values()) / len(raw)
     if market > TREND_GATE:
-        winners = [s for s in ranked[:TOP_K] if scores[s] > 0]
+        winners = [s for s in ranked[:TOP_K] if raw[s] > 0]
         if winners:
             return {s: FULL_WEIGHT for s in winners}, True
     return {s: PROBE_WEIGHT for s in ranked[:PROBE_K]}, False
