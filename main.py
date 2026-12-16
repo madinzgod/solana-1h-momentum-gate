@@ -1,19 +1,24 @@
-"""Solana 1H bars bot: 12h cross-sectional momentum with a market trend gate.
+"""Solana 1H bars bot: 18h cross-sectional momentum with a market trend gate.
 
 Design (hello/batch/orders/bar protocol via vendor shim):
 - History is built from every bar close; no orders during warm-up and none
-  until 12 hourly closes exist, so the first decision uses a full 12h lookback
-  instead of a noisy partial window.
-- Every 12 bars, rank symbols by 12h momentum. If the mean 12h momentum of
+  until 18 hourly closes exist, so the first decision uses a full 18h lookback
+  instead of a noisy partial window. The longer lookback filters one-bar
+  spikes that whipsaw a 12h signal.
+- Every 8 bars, rank symbols by 18h momentum. If the mean 18h momentum of
   the universe clears +1.2%, deploy ~24.5% of equity into each of the top 4
   positive-momentum symbols (just under the 25% weight cap).
+- Asymmetric timing: while risk-off, the gate is re-checked EVERY bar, so a
+  regime flip deploys within one hour instead of waiting for the next
+  rebalance mark; exits stay on the slower 8-bar cycle plus the brake, so
+  entry speed does not become churn.
 - Otherwise stay mostly in cash: hold only the top-2 relative-strength names
   at a 0.7% probe weight. Probes keep the trade count above the 8-trade
   guardrail and keep a foot in a reversal, while a falling market (where
   buy-and-hold bleeds) costs only probe-size losses plus fees.
 - Between rebalances, a hard brake: if the mean 6h momentum drops below
-  -2.5% while fully deployed, cut back to probe weights immediately rather
-  than waiting for the next 12h mark.
+  -2.0% while fully deployed, cut back to probe weights immediately rather
+  than waiting for the next rebalance mark.
 - Orders are sized off current equity/cash, sells only trim the excess over
   target, buys respect the weight room and a minimum notional, and slippage
   tolerance is wide enough for the modelled impact at these sizes but not
@@ -26,15 +31,15 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 import makefun_bars
 
-LOOKBACK = 12          # hours of momentum for ranking and the trend gate
-REBALANCE_EVERY = 12   # bars between full rebalances
-TREND_GATE = 0.012     # mean 12h momentum needed to deploy fully
+LOOKBACK = 18          # hours of momentum for ranking and the trend gate
+REBALANCE_EVERY = 8    # bars between full rebalances (entry checked hourly)
+TREND_GATE = 0.012     # mean 18h momentum needed to deploy fully
 TOP_K = 4
 FULL_WEIGHT = 0.245    # per symbol when deployed (cap is 0.25)
 PROBE_WEIGHT = 0.007   # per symbol when risk-off
 PROBE_K = 2
 BRAKE_LOOKBACK = 6
-BRAKE_DROP = -0.025    # mean 6h momentum that triggers the brake
+BRAKE_DROP = -0.020    # mean 6h momentum that triggers the brake
 MAX_SLIPPAGE_BPS = 300
 MIN_TRADE_FRAC = 0.005  # ignore trims/top-ups below 0.5% of equity (fee churn)
 
@@ -124,6 +129,15 @@ def on_batch(state, batch):
             targets, deployed = target_weights(state)
             # Brake only cuts; never let it add exposure mid-period.
             targets = {s: min(w, PROBE_WEIGHT) for s, w in targets.items()}
+            last_rebalance = seq
+            return orders_for(state, targets)
+    elif not deployed:
+        # Hourly entry check: deploy the hour the gate flips, not up to
+        # REBALANCE_EVERY bars later. Only a full deployment acts here;
+        # probe rotation stays on the rebalance cycle to avoid churn.
+        targets, now_deployed = target_weights(state)
+        if now_deployed:
+            deployed = True
             last_rebalance = seq
             return orders_for(state, targets)
     return []
