@@ -35,7 +35,7 @@ LOOKBACK = 18          # hours of momentum for ranking and the trend gate
 REBALANCE_EVERY = 8    # bars between full rebalances (entry checked hourly)
 TREND_GATE = 0.013     # mean 18h momentum needed to deploy fully
 BLEND_FAST = 0.35      # ranking score = 0.65*18h momentum + 0.35*6h momentum
-TOP_K = 4
+TOP_K = 5              # 5th name takes the residual cash after top-4 fill
 FULL_WEIGHT = 0.245    # per symbol when deployed (cap is 0.25)
 PROBE_WEIGHT = 0.007   # per symbol when risk-off
 PROBE_K = 2
