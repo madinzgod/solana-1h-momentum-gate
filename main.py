@@ -40,7 +40,7 @@ FULL_WEIGHT = 0.245    # per symbol when deployed (cap is 0.25)
 PROBE_WEIGHT = 0.005   # per symbol when risk-off (at the min-trade floor)
 PROBE_K = 2
 BRAKE_LOOKBACK = 6
-BRAKE_DROP = -0.020    # mean 6h momentum that triggers the brake
+BRAKE_DROP = -0.015    # mean 6h momentum that triggers the brake
 MAX_SLIPPAGE_BPS = 300
 MIN_TRADE_FRAC = 0.005  # ignore trims/top-ups below 0.5% of equity (fee churn)
 
